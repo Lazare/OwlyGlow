@@ -47,6 +47,18 @@ pub enum NeonWalRecord {
         trunc_byte: usize,
         trunc_offs: usize,
     },
+    /// Set the starting offset of a new multixact, and of the multixact following
+    /// it, when both are on the same multixact-offsets page. PostgreSQL 17.8+
+    /// sets the next multixid's offset in RecordNewMultiXact().
+    ///
+    /// NB: new variants must be added before the cfg(testing) variant below, so
+    /// that the serialized discriminants are the same with and without it.
+    MultixactOffsetCreateWithNext {
+        mid: MultiXactId,
+        moff: MultiXactOffset,
+        next_mid: MultiXactId,
+        next_moff: MultiXactOffset,
+    },
 
     /// A testing record for unit testing purposes. It supports append data to an existing image, or clear it.
     #[cfg(feature = "testing")]

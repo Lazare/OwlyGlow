@@ -33,8 +33,8 @@ use pageserver_api::reltag::{BlockNumber, RelTag, SlruKind};
 use pageserver_api::shard::ShardIdentity;
 use postgres_ffi::walrecord::*;
 use postgres_ffi::{
-    PgMajorVersion, TransactionId, dispatch_pgversion, enum_pgversion, enum_pgversion_dispatch,
-    fsm_logical_to_physical, pg_constants,
+    MultiXactId, MultiXactOffset, PgMajorVersion, TransactionId, dispatch_pgversion,
+    enum_pgversion, enum_pgversion_dispatch, fsm_logical_to_physical, pg_constants,
 };
 use postgres_ffi_types::TimestampTz;
 use postgres_ffi_types::forknum::{FSM_FORKNUM, INIT_FORKNUM, MAIN_FORKNUM, VISIBILITYMAP_FORKNUM};
@@ -308,7 +308,8 @@ impl WalIngest {
                         .await?;
                 }
                 MultiXactRecord::Create(create) => {
-                    self.ingest_multixact_create(modification, &create)?;
+                    self.ingest_multixact_create(modification, &create, ctx)
+                        .await?;
                 }
                 MultiXactRecord::Truncate(truncate) => {
                     self.ingest_multixact_truncate(modification, &truncate, ctx)
@@ -1012,25 +1013,96 @@ impl WalIngest {
         .await
     }
 
-    fn ingest_multixact_create(
+    async fn ingest_multixact_create(
         &mut self,
-        modification: &mut DatadirModification,
+        modification: &mut DatadirModification<'_>,
         xlrec: &XlMultiXactCreate,
+        ctx: &RequestContext,
     ) -> Result<(), WalIngestError> {
-        // Create WAL record for updating the multixact-offsets page
-        let pageno = xlrec.mid / pg_constants::MULTIXACT_OFFSETS_PER_PAGE as u32;
+        // Create WAL record(s) for updating the multixact-offsets page(s).
+        //
+        // Since PostgreSQL 17.8 (upstream commit 8ba61bc063, "Set next multixid's
+        // offset when creating a new multixid"), RecordNewMultiXact() also stores the
+        // starting offset of the *next* multixid, i.e. the end of this multixid's
+        // members. Do the same, so that the offsets SLRU matches what the compute
+        // has. Offsets are assigned sequentially, so this is the same value that the
+        // next multixid's own record will store, even if records arrive out of order.
+        let per_page = pg_constants::MULTIXACT_OFFSETS_PER_PAGE as u32;
+        let pageno = xlrec.mid / per_page;
         let segno = pageno / pg_constants::SLRU_PAGES_PER_SEGMENT;
         let rpageno = pageno % pg_constants::SLRU_PAGES_PER_SEGMENT;
 
-        modification.put_slru_wal_record(
-            SlruKind::MultiXactOffsets,
-            segno,
-            rpageno,
-            NeonWalRecord::MultixactOffsetCreate {
-                mid: xlrec.mid,
-                moff: xlrec.moff,
-            },
-        )?;
+        let set_next = modification.tline.pg_version >= PgMajorVersion::PG17;
+        let mut next_mid = xlrec.mid.wrapping_add(1);
+        if next_mid < pg_constants::FIRST_MULTIXACT_ID {
+            next_mid = pg_constants::FIRST_MULTIXACT_ID;
+        }
+        let next_moff = xlrec.moff.wrapping_add(xlrec.nmembers);
+        let next_pageno = next_mid / per_page;
+
+        if set_next && next_pageno == pageno {
+            // Both entries are on the same page: a single record, as there can be
+            // only one record per key and LSN.
+            modification.put_slru_wal_record(
+                SlruKind::MultiXactOffsets,
+                segno,
+                rpageno,
+                NeonWalRecord::MultixactOffsetCreateWithNext {
+                    mid: xlrec.mid,
+                    moff: xlrec.moff,
+                    next_mid,
+                    next_moff,
+                },
+            )?;
+        } else {
+            modification.put_slru_wal_record(
+                SlruKind::MultiXactOffsets,
+                segno,
+                rpageno,
+                NeonWalRecord::MultixactOffsetCreate {
+                    mid: xlrec.mid,
+                    moff: xlrec.moff,
+                },
+            )?;
+
+            if set_next && self.shard.is_shard_zero() {
+                // The next multixid is on the following page. A compute running a
+                // version with the fix WAL-logs XLOG_MULTIXACT_ZERO_OFF_PAGE for that
+                // page before this record, so the page exists. WAL from older minor
+                // versions doesn't, and we must not create (or zero) the page here:
+                // a concurrent multixid on it may already have been recorded.
+                // Skipping is the pre-17.8 behaviour; readers then use nextOffset
+                // from the checkpoint for the latest multixid.
+                let kind = SlruKind::MultiXactOffsets;
+                let next_segno = next_pageno / pg_constants::SLRU_PAGES_PER_SEGMENT;
+                let next_rpageno = next_pageno % pg_constants::SLRU_PAGES_PER_SEGMENT;
+                let next_page_exists = modification
+                    .tline
+                    .get_slru_segment_exists(kind, next_segno, Version::Modified(modification), ctx)
+                    .await?
+                    && modification
+                        .tline
+                        .get_slru_segment_size(
+                            kind,
+                            next_segno,
+                            Version::Modified(modification),
+                            ctx,
+                        )
+                        .await?
+                        > next_rpageno;
+                if next_page_exists {
+                    modification.put_slru_wal_record(
+                        kind,
+                        next_segno,
+                        next_rpageno,
+                        NeonWalRecord::MultixactOffsetCreate {
+                            mid: next_mid,
+                            moff: next_moff,
+                        },
+                    )?;
+                }
+            }
+        }
 
         // Create WAL records for the update of each affected multixact-members page
         let mut members = xlrec.members.iter();

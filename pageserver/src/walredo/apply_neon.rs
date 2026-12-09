@@ -209,6 +209,33 @@ pub(crate) fn apply_in_neon(
 
             LittleEndian::write_u32(&mut page[offset..offset + 4], *moff);
         }
+        NeonWalRecord::MultixactOffsetCreateWithNext {
+            mid,
+            moff,
+            next_mid,
+            next_moff,
+        } => {
+            let (slru_kind, segno, blknum) = key.to_slru_block().context("invalid record")?;
+            assert_eq!(
+                slru_kind,
+                SlruKind::MultiXactOffsets,
+                "MultixactOffsetCreateWithNext record with unexpected key {key}"
+            );
+            // See RecordNewMultiXact in PostgreSQL sources: set this multixid's
+            // offset and the next one's, both on this page.
+            let per_page = pg_constants::MULTIXACT_OFFSETS_PER_PAGE as u32;
+            for (m, off) in [(*mid, *moff), (*next_mid, *next_moff)] {
+                let pageno = m / per_page;
+                let entryno = m % per_page;
+                assert!(
+                    segno == pageno / pg_constants::SLRU_PAGES_PER_SEGMENT
+                        && blknum == pageno % pg_constants::SLRU_PAGES_PER_SEGMENT,
+                    "MultixactOffsetCreateWithNext record for multi-xid {m} with unexpected key {key}"
+                );
+                let offset = (entryno * 4) as usize;
+                LittleEndian::write_u32(&mut page[offset..offset + 4], off);
+            }
+        }
         NeonWalRecord::MultixactMembersCreate { moff, members } => {
             let (slru_kind, segno, blknum) = key.to_slru_block().context("invalid record")?;
             assert_eq!(
@@ -278,4 +305,50 @@ pub(crate) fn apply_in_neon(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pageserver_api::key::slru_block_to_key;
+
+    fn read_offset(page: &[u8], mid: u32) -> u32 {
+        let entryno = mid % pg_constants::MULTIXACT_OFFSETS_PER_PAGE as u32;
+        let off = (entryno * 4) as usize;
+        LittleEndian::read_u32(&page[off..off + 4])
+    }
+
+    #[test]
+    fn multixact_offset_create_with_next_sets_both_entries() {
+        // multixids 5 and 6 are both on offsets page 0
+        let key = slru_block_to_key(SlruKind::MultiXactOffsets, 0, 0);
+        let mut page = BytesMut::zeroed(8192);
+        let rec = NeonWalRecord::MultixactOffsetCreateWithNext {
+            mid: 5,
+            moff: 100,
+            next_mid: 6,
+            next_moff: 103,
+        };
+        apply_in_neon(&rec, Lsn(0x10), key, &mut page).unwrap();
+        assert_eq!(read_offset(&page, 4), 0);
+        assert_eq!(read_offset(&page, 5), 100);
+        assert_eq!(read_offset(&page, 6), 103);
+        assert_eq!(read_offset(&page, 7), 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "unexpected key")]
+    fn multixact_offset_create_with_next_rejects_other_page() {
+        // next multixid on the following page must not use this record
+        let per_page = pg_constants::MULTIXACT_OFFSETS_PER_PAGE as u32;
+        let key = slru_block_to_key(SlruKind::MultiXactOffsets, 0, 0);
+        let mut page = BytesMut::zeroed(8192);
+        let rec = NeonWalRecord::MultixactOffsetCreateWithNext {
+            mid: per_page - 1,
+            moff: 100,
+            next_mid: per_page,
+            next_moff: 101,
+        };
+        let _ = apply_in_neon(&rec, Lsn(0x10), key, &mut page);
+    }
 }
