@@ -81,7 +81,15 @@ jobs:
           fi
           echo "CLIPPY_COMMON_ARGS=${CLIPPY_COMMON_ARGS}" >> $GITHUB_ENV
       - name: Run cargo clippy (debug)
-        run: cargo hack --features default --ignore-unknown-features --feature-powerset clippy $CLIPPY_COMMON_ARGS
+        env:
+          # OwlyGlow: 'rest_broker' needs the private neondatabase/subzero crate
+          HAS_SUBZERO: ${{ secrets.CI_ACCESS_TOKEN != '' }}
+        run: |
+          EXCLUDE=""
+          if [[ "${HAS_SUBZERO}" != "true" ]]; then
+            EXCLUDE="--exclude-features rest_broker"
+          fi
+          cargo hack --features default --ignore-unknown-features --feature-powerset ${EXCLUDE} clippy $CLIPPY_COMMON_ARGS
 
       - name: Check documentation generation
         run: cargo doc --workspace --no-deps --document-private-items

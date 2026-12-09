@@ -119,8 +119,15 @@ jobs:
         env:
           ARCH: ${{ inputs.arch }}
           SANITIZERS: ${{ inputs.sanitizers }}
+          # OwlyGlow: 'rest_broker' needs the private neondatabase/subzero crate
+          # (the in-tree stub does not implement it); test_rest_broker is skipped
+          # when the proxy is built without it.
+          HAS_SUBZERO: ${{ secrets.CI_ACCESS_TOKEN != '' }}
         run: |
-          CARGO_FLAGS="--locked --features testing,rest_broker"
+          CARGO_FLAGS="--locked --features testing"
+          if [[ "${HAS_SUBZERO}" == "true" ]]; then
+            CARGO_FLAGS="${CARGO_FLAGS},rest_broker"
+          fi
           if [[ $BUILD_TYPE == "debug" && $ARCH == 'x64' ]]; then
             cov_prefix="scripts/coverage --profraw-prefix=$GITHUB_JOB --dir=/tmp/coverage run"
             CARGO_PROFILE=""
