@@ -26,6 +26,11 @@ including compute images for PG14-16, are built on bookworm. Existing PG14-16
 databases created with bullseye-based computes need a `REINDEX` of indexes on
 collatable (text) columns, since glibc changes from 2.31 to 2.36.
 
+Only PostgreSQL 17 is built and tested (`POSTGRES_VERSIONS ?= v17` in the
+Makefile). The headers of v14-v16 are still installed because the
+`postgres_ffi` crate generates bindings for every version; pass e.g.
+`POSTGRES_VERSIONS="v17 v16"` to build an older version locally.
+
 Pushing a `ci/*` branch runs `Build and Test` like a pull request.
 
 `owlyglow-ci.yml` is a lightweight, self-contained pipeline (build + targeted
@@ -43,8 +48,8 @@ logins) are skipped when their variable/secret is not set.
 Runs on GitHub-hosted runners (adapted):
 
 - `build_and_test.yml`: codestyle (Python, Rust, jsonnet, YAML), cargo-deny,
-  submodule checks, unit tests and the full pytest regression suite on PG14-17
-  (debug/release, x64/arm64), coverage, benchmarks (`test_runner/performance`,
+  submodule checks, unit tests and the full pytest regression suite on PG17
+  (debug/release, x64/arm64, with and without LFC), coverage, benchmarks (`test_runner/performance`,
   on `main` or with the `run-benchmarks` label), Neon/compute images and the
   docker-compose extension tests (`test-images`) incl. extension upgrade.
 - `build_and_test_fully.yml`, `build_and_test_with_sanitizers.yml`,

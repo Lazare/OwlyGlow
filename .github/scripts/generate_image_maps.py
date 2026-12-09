@@ -16,14 +16,9 @@ ghcr = f"ghcr.io/{os.getenv('GITHUB_REPOSITORY_OWNER', 'neondatabase').lower()}"
 
 components = {
     "neon": ["neon"],
+    # OwlyGlow: only PG17 compute images are built
     "compute": [
-        "compute-node-v14",
-        "compute-node-v15",
-        "compute-node-v16",
         "compute-node-v17",
-        "vm-compute-node-v14",
-        "vm-compute-node-v15",
-        "vm-compute-node-v16",
         "vm-compute-node-v17",
     ],
 }

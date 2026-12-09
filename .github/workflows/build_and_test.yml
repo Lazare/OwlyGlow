@@ -252,13 +252,9 @@ jobs:
       build-tools-image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
       build-tag: ${{ needs.meta.outputs.build-tag }}
       build-type: ${{ matrix.build-type }}
-      # Run tests on all Postgres versions in release builds and only on the latest version in debug builds.
-      # Run without LFC on v17 release and debug builds only. For all the other cases LFC is enabled.
+      # OwlyGlow: only PG17 is built and tested (with and without LFC in release builds).
       test-cfg: |
-        ${{ matrix.build-type == 'release' && '[{"pg_version":"v14", "lfc_state": "with-lfc"},
-                                                {"pg_version":"v15", "lfc_state": "with-lfc"},
-                                                {"pg_version":"v16", "lfc_state": "with-lfc"},
-                                                {"pg_version":"v17", "lfc_state": "with-lfc"},
+        ${{ matrix.build-type == 'release' && '[{"pg_version":"v17", "lfc_state": "with-lfc"},
                                                 {"pg_version":"v17", "lfc_state": "without-lfc"}]'
                                            || '[{"pg_version":"v17", "lfc_state": "without-lfc" }]' }}
     secrets: inherit
@@ -347,7 +343,7 @@ jobs:
           # test_pageserver_max_throughput_getpage_at_latest_lsn is run in separate workflow periodic_pagebench.yml because it needs snapshots
           extra_params: --splits 5 --group ${{ matrix.pytest_split_group }} --ignore=test_runner/performance/pageserver/pagebench/test_pageserver_max_throughput_getpage_at_latest_lsn.py
           benchmark_durations: ${{ needs.get-benchmarks-durations.outputs.json }}
-          pg_version: v16
+          pg_version: v17
           aws-oidc-role-arn: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
         env:
           VIP_VAP_ACCESS_TOKEN: "${{ secrets.VIP_VAP_ACCESS_TOKEN }}"
@@ -712,12 +708,7 @@ jobs:
           # as that reduces the support burden of old and ancient distros.
           # OwlyGlow: Debian bullseye is EOL (no security updates since Aug 2026),
           # all Postgres versions are built on bookworm.
-          - pg: v14
-            debian: bookworm
-          - pg: v15
-            debian: bookworm
-          - pg: v16
-            debian: bookworm
+          # OwlyGlow: only PG17 is built
           - pg: v17
             debian: bookworm
         arch: [ x64, arm64 ]
@@ -819,12 +810,7 @@ jobs:
       matrix:
         version:
           # see the comment for `compute-node-image-arch` job
-          - pg: v14
-            debian: bookworm
-          - pg: v15
-            debian: bookworm
-          - pg: v16
-            debian: bookworm
+          # OwlyGlow: only PG17 is built
           - pg: v17
             debian: bookworm
 
@@ -867,12 +853,7 @@ jobs:
       matrix:
         arch: [ amd64, arm64 ]
         version:
-          - pg: v14
-            debian: bookworm
-          - pg: v15
-            debian: bookworm
-          - pg: v16
-            debian: bookworm
+          # OwlyGlow: only PG17 is built
           - pg: v17
             debian: bookworm
     env:
@@ -927,9 +908,7 @@ jobs:
       matrix:
         version:
           # see the comment for `compute-node-image-arch` job
-          - pg: v14
-          - pg: v15
-          - pg: v16
+          # OwlyGlow: only PG17 is built
           - pg: v17
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -963,7 +942,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [ x64, arm64 ]
-        pg_version: [v16, v17]
+        pg_version: [v17]  # OwlyGlow: only PG17 is built
 
     permissions:
       packages: read
