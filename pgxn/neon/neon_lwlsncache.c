@@ -51,6 +51,15 @@ LwLsnCacheCtl* LwLsnCache;
 
 static int lwlsn_cache_size = (128 * 1024); 
 
+#if PG_MAJORVERSION_NUM >= 17
+/*
+ * In v17 the LastWrittenLsn LWLock is no longer part of the core LWLock
+ * array: the extension allocates its own named tranche.
+ */
+static LWLock *lwlsn_lock = NULL;
+#define LastWrittenLsnLock lwlsn_lock
+#endif
+
 
 static void
 lwlc_register_gucs(void)
@@ -75,9 +84,12 @@ static XLogRecPtr SetLastWrittenLSNForBlockRangeInternal(XLogRecPtr lsn,
 
 
 /* These hold the set_lwlsn_* hooks which were installed before ours, if any */
+#if PG_MAJORVERSION_NUM < 17
+/* v17 core no longer has (or calls) the per-block hooks */
 static set_lwlsn_block_range_hook_type prev_set_lwlsn_block_range_hook = NULL;
 static set_lwlsn_block_v_hook_type prev_set_lwlsn_block_v_hook = NULL;
 static set_lwlsn_block_hook_type prev_set_lwlsn_block_hook = NULL;
+#endif
 static set_max_lwlsn_hook_type prev_set_max_lwlsn_hook = NULL;
 static set_lwlsn_relation_hook_type prev_set_lwlsn_relation_hook = NULL;
 static set_lwlsn_db_hook_type prev_set_lwlsn_db_hook = NULL;
@@ -92,12 +104,14 @@ init_lwlsncache(void)
 	
 	lwlc_register_gucs();
 
+#if PG_MAJORVERSION_NUM < 17
 	prev_set_lwlsn_block_range_hook = set_lwlsn_block_range_hook;
 	set_lwlsn_block_range_hook = neon_set_lwlsn_block_range;
 	prev_set_lwlsn_block_v_hook = set_lwlsn_block_v_hook;
 	set_lwlsn_block_v_hook = neon_set_lwlsn_block_v;
 	prev_set_lwlsn_block_hook = set_lwlsn_block_hook;
 	set_lwlsn_block_hook = neon_set_lwlsn_block;
+#endif
 	prev_set_max_lwlsn_hook = set_max_lwlsn_hook;
 	set_max_lwlsn_hook = neon_set_max_lwlsn;
 	prev_set_lwlsn_relation_hook = set_lwlsn_relation_hook;
@@ -115,6 +129,9 @@ LwLsnCacheShmemRequest(void)
 	requested_size += hash_estimate_size(lwlsn_cache_size, sizeof(LastWrittenLsnCacheEntry));
 
 	RequestAddinShmemSpace(requested_size);
+#if PG_MAJORVERSION_NUM >= 17
+	RequestNamedLWLockTranche("neon_lwlsn", 1);
+#endif
 }
 
 void
@@ -122,6 +139,10 @@ LwLsnCacheShmemInit(void)
 {
 	static HASHCTL info;
 	bool found;
+
+#if PG_MAJORVERSION_NUM >= 17
+	lwlsn_lock = &(GetNamedLWLockTranche("neon_lwlsn"))->lock;
+#endif
 	if (lwlsn_cache_size > 0)
 	{
 		info.keysize = sizeof(BufferTag);

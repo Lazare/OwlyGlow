@@ -59,6 +59,10 @@
 #include "storage/fsm_internals.h"
 #include "storage/md.h"
 #include "storage/smgr.h"
+#if PG_MAJORVERSION_NUM >= 17
+#include "access/slru.h"
+#include "storage/fd.h"
+#endif
 
 #include "bitmap.h"
 #include "communicator.h"
@@ -2182,6 +2186,68 @@ neon_read_slru_segment(SMgrRelation reln, const char* path, int segno, void* buf
 	return n_blocks;
 }
 
+#if PG_MAJORVERSION_NUM >= 17
+/*
+ * read_slru_segment_hook implementation (v17).
+ *
+ * Downloads the SLRU segment from the pageserver and writes it to 'path'.
+ * Returns true if the segment was downloaded, false if the pageserver doesn't
+ * have it. Other failures are reported with ereport(ERROR).
+ *
+ * The segment is written to a temporary file which is then renamed into
+ * place, so that a partially written segment can never be observed.
+ */
+static bool
+neon_download_slru_segment(const char *path, int segno)
+{
+	char		tmppath[MAXPGPATH];
+	char	   *buffer;
+	int			n_blocks;
+	int			fd;
+	ssize_t		len;
+
+	buffer = palloc(BLCKSZ * SLRU_PAGES_PER_SEGMENT);
+	n_blocks = neon_read_slru_segment(NULL, path, segno, buffer);
+	if (n_blocks <= 0)
+	{
+		pfree(buffer);
+		return false;
+	}
+
+	snprintf(tmppath, sizeof(tmppath), "%s.neon_download", path);
+	fd = OpenTransientFile(tmppath, O_RDWR | O_CREAT | O_TRUNC | PG_BINARY);
+	if (fd < 0)
+		ereport(ERROR,
+				(errcode_for_file_access(),
+				 errmsg("could not create file \"%s\": %m", tmppath)));
+
+	len = (ssize_t) n_blocks * BLCKSZ;
+	errno = 0;
+	pgstat_report_wait_start(WAIT_EVENT_SLRU_WRITE);
+	if (pg_pwrite(fd, buffer, len, 0) != len)
+	{
+		pgstat_report_wait_end();
+		/* if write didn't set errno, assume problem is no disk space */
+		if (errno == 0)
+			errno = ENOSPC;
+		ereport(ERROR,
+				(errcode_for_file_access(),
+				 errmsg("could not write file \"%s\": %m", tmppath)));
+	}
+	pgstat_report_wait_end();
+
+	if (CloseTransientFile(fd) != 0)
+		ereport(ERROR,
+				(errcode_for_file_access(),
+				 errmsg("could not close file \"%s\": %m", tmppath)));
+	pfree(buffer);
+
+	(void) durable_rename(tmppath, path, ERROR);
+
+	return true;
+}
+#endif
+
 static void
 AtEOXact_neon(XactEvent event, void *arg)
 {
@@ -2251,7 +2317,9 @@ static const struct f_smgr neon_smgr =
 	.smgr_finish_unlogged_build_phase_1 = neon_finish_unlogged_build_phase_1,
 	.smgr_end_unlogged_build = neon_end_unlogged_build,
 
+#if PG_MAJORVERSION_NUM < 17
 	.smgr_read_slru_segment = neon_read_slru_segment,
+#endif
 };
 
 const f_smgr *
@@ -2269,6 +2337,11 @@ void
 smgr_init_neon(void)
 {
 	RegisterXactCallback(AtEOXact_neon, NULL);
+
+#if PG_MAJORVERSION_NUM >= 17
+	/* In v17, SLRU download is a separate hook rather than part of f_smgr */
+	read_slru_segment_hook = neon_download_slru_segment;
+#endif
 
 	smgr_init_standard();
 	neon_init();
