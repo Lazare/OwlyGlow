@@ -85,7 +85,11 @@ FROM $BASE_IMAGE_SHA AS build_tools
 ARG DEBIAN_VERSION
 
 # Add nonroot user
-RUN useradd -ms /bin/bash nonroot -b /home
+# OwlyGlow: the uid must match the user owning the job workspace mounted into
+# the container. GitHub-hosted runners run as uid 1001 (Neon's self-hosted
+# runners used 1000); with a mismatch, actions/checkout cannot write it.
+ARG NONROOT_UID=1001
+RUN useradd -ms /bin/bash -u ${NONROOT_UID} nonroot -b /home
 # Use strict mode for bash to catch errors early
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
