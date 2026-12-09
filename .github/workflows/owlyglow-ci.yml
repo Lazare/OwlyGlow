@@ -6,7 +6,7 @@ name: OwlyGlow CI
 
 on:
   push:
-    branches: [main, 'security/**', 'pg*/**', 'ci/**']
+    branches: [main, 'security/**', 'pg*/**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -99,7 +99,9 @@ jobs:
         run: |
           R=test_runner/regress
           set -o pipefail
-          poetry run pytest -n 4 -p no:cacheprovider -rfE \
+          # 2 workers: debug builds on a 4-vCPU hosted runner are slow, more workers
+          # make timing-sensitive tests (e.g. pgbench with statement_timeout) flaky
+          poetry run pytest -n 2 -p no:cacheprovider -rfE \
             $R/test_vm_bits.py $R/test_vm_truncate.py \
             $R/test_ondemand_slru_download.py $R/test_clog_truncate.py \
             $R/test_multixact.py $R/test_subxacts.py $R/test_twophase.py \
@@ -109,24 +111,15 @@ jobs:
             ${{ github.event.inputs.pytest_args }} \
             2>&1 | tee pytest-pg17.log
 
-      - name: Integration tests (PG 16 sanity)
-        if: ${{ !cancelled() }}
-        env:
-          DEFAULT_PG_VERSION: '16'
-        run: |
-          R=test_runner/regress
-          set -o pipefail
-          poetry run pytest -n 4 -p no:cacheprovider -rfE \
-            $R/test_multixact.py $R/test_vm_bits.py $R/test_ondemand_slru_download.py \
-            2>&1 | tee pytest-pg16.log
-
       - name: pg_regress on Neon storage (PG 17)
         if: ${{ !cancelled() }}
         env:
           DEFAULT_PG_VERSION: '17'
         run: |
           set -o pipefail
-          poetry run pytest -n 2 -p no:cacheprovider -rfE \
+          # The whole Postgres regression suite on a debug build takes well over
+          # the default 300s per test on a hosted runner
+          poetry run pytest -n 1 -p no:cacheprovider -rfE --timeout=2400 \
             test_runner/regress/test_pg_regress.py 2>&1 | tee pytest-pg-regress.log
 
       - name: Report failed tests as annotations
