@@ -34,9 +34,10 @@ env:
 
 jobs:
   run-random-rests:
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     env:
       POSTGRES_DISTRIB_DIR: /tmp/neon/pg_install
-    runs-on: small
+    runs-on: ubuntu-24.04
     permissions:
       id-token: write
       statuses: write
@@ -47,7 +48,7 @@ jobs:
         pg-version: [16, 17]
 
     container:
-      image: ghcr.io/neondatabase/build-tools:pinned-bookworm
+      image: ghcr.io/lazare/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

@@ -26,8 +26,8 @@ env:
 
 jobs:
   tag:
-    runs-on: [ self-hosted, small ]
-    container: ${{ vars.NEON_DEV_AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_ECR_REGION }}.amazonaws.com/base:pinned
+    runs-on: ubuntu-24.04
+    # OwlyGlow: no container needed (was Neon's private ECR base image), git is on the runner
     outputs:
       build-tag: ${{steps.build-tag.outputs.tag}}
 
@@ -102,7 +102,7 @@ jobs:
     outputs:
       report-url: ${{ steps.create-allure-report.outputs.report-url }}
 
-    runs-on: [ self-hosted, small ]
+    runs-on: ubuntu-24.04
     container:
       image: ${{ needs.build-build-tools-image.outputs.image }}-bookworm
       credentials:
