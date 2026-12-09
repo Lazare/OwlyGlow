@@ -63,14 +63,16 @@ jobs:
           echo "skip=${skip}" | tee -a $GITHUB_OUTPUT
 
   tag-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs: check-manifests
 
     # use format(..) to catch both inputs.force = true AND inputs.force = 'true'
     if: needs.check-manifests.outputs.skip == 'false' || format('{0}', inputs.force) == 'true'
 
-    permissions:
-      id-token: write  # Required for aws/azure login
-      packages: write  # required for pushing to GHCR
 
     uses: ./.github/workflows/_push-to-container-registry.yml
     with:

@@ -43,6 +43,11 @@ jobs:
       github-event-json: ${{ toJSON(github.event) }}
 
   build-and-test-locally:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      statuses: write
     needs: [ meta ]
     strategy:
       fail-fast: false

@@ -36,15 +36,20 @@ env:
 
 jobs:
   check-permissions:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
     if: ${{ (vars.NEON_INFRA == 'true') && (!contains(github.event.pull_request.labels.*.name, 'run-no-ci')) }}  # OwlyGlow: needs Neon infrastructure (cloud)
     uses: ./.github/workflows/check-permissions.yml
     with:
       github-event-name: ${{ github.event_name }}
 
   build-build-tools-image:
-    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
     permissions:
+      contents: read
       packages: write
+    if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (cloud)
     needs: [ check-permissions ]
     uses: ./.github/workflows/build-build-tools-image.yml
     secrets: inherit

@@ -596,6 +596,11 @@ jobs:
         echo "matrix=$(echo "$matrix" | jq --compact-output '.')" >> $GITHUB_OUTPUT
 
   prepare_AWS_RDS_databases:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: write
+      id-token: write
+      statuses: write
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     uses: ./.github/workflows/_benchmarking_preparation.yml
     secrets: inherit

@@ -27,6 +27,10 @@ jobs:
       github-event-name: ${{ github.event_name}}
 
   build-build-tools-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      packages: write
     needs: [ check-permissions ]
     uses: ./.github/workflows/build-build-tools-image.yml
     secrets: inherit

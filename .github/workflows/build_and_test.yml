@@ -85,6 +85,10 @@ jobs:
       github-event-json: ${{ toJSON(github.event) }}
 
   build-build-tools-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      packages: write
     needs: [ check-permissions ]
     uses: ./.github/workflows/build-build-tools-image.yml
     secrets: inherit
@@ -225,6 +229,11 @@ jobs:
     secrets: inherit
 
   build-and-test-locally:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      statuses: write
     needs: [ meta, build-build-tools-image ]
     # We do need to run this in `.*-rc-pr` because of hotfixes.
     if: ${{ contains(fromJSON('["pr", "push-main", "storage-rc-pr", "proxy-rc-pr", "compute-rc-pr"]'), needs.meta.outputs.run-kind) }}
@@ -1121,13 +1130,15 @@ jobs:
           AWS_REGION: "${{ vars.AWS_ECR_REGION }}"
 
   push-neon-image-dev:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs: [ meta, generate-image-maps, neon-image ]
     # OwlyGlow: only GHCR targets are pushed unless vars.NEON_INFRA is set (see _push-to-container-registry.yml)
     if: ${{ !failure() && !cancelled() && contains(fromJSON('["push-main", "pr", "storage-release", "storage-rc-pr", "proxy-release", "proxy-rc-pr"]'), needs.meta.outputs.run-kind) }}
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      id-token: write  # Required for aws/azure login
-      packages: write  # required for pushing to GHCR
     with:
       image-map: '${{ needs.generate-image-maps.outputs.neon-dev }}'
       aws-region: ${{ vars.AWS_ECR_REGION }}
@@ -1140,13 +1151,15 @@ jobs:
     secrets: inherit
 
   push-compute-image-dev:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs: [ meta, generate-image-maps, vm-compute-node-image ]
     # OwlyGlow: only GHCR targets are pushed unless vars.NEON_INFRA is set (see _push-to-container-registry.yml)
     if: ${{ !failure() && !cancelled() && contains(fromJSON('["push-main", "pr", "compute-release", "compute-rc-pr"]'), needs.meta.outputs.run-kind) }}
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      id-token: write  # Required for aws/azure login
-      packages: write  # required for pushing to GHCR
     with:
       image-map: '${{ needs.generate-image-maps.outputs.compute-dev }}'
       aws-region: ${{ vars.AWS_ECR_REGION }}
@@ -1159,13 +1172,15 @@ jobs:
     secrets: inherit
 
   push-neon-image-prod:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs: [ meta, generate-image-maps, neon-image, test-images ]
     # Depends on jobs that can get skipped
     if: ${{ (vars.NEON_INFRA == 'true') && (!failure() && !cancelled() && contains(fromJSON('["storage-release", "proxy-release"]'), needs.meta.outputs.run-kind)) }}  # OwlyGlow: Neon infrastructure only
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      id-token: write  # Required for aws/azure login
-      packages: write  # required for pushing to GHCR
     with:
       image-map: '${{ needs.generate-image-maps.outputs.neon-prod }}'
       aws-region: ${{ vars.AWS_ECR_REGION }}
@@ -1178,13 +1193,15 @@ jobs:
     secrets: inherit
 
   push-compute-image-prod:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs: [ meta, generate-image-maps, vm-compute-node-image, test-images ]
     # Depends on jobs that can get skipped
     if: ${{ (vars.NEON_INFRA == 'true') && (!failure() && !cancelled() && needs.meta.outputs.run-kind == 'compute-release') }}  # OwlyGlow: Neon infrastructure only
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      id-token: write  # Required for aws/azure login
-      packages: write  # required for pushing to GHCR
     with:
       image-map: '${{ needs.generate-image-maps.outputs.compute-prod }}'
       aws-region: ${{ vars.AWS_ECR_REGION }}
@@ -1197,12 +1214,14 @@ jobs:
     secrets: inherit
 
   push-neon-test-extensions-image-dockerhub:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     if: ${{ (vars.NEON_INFRA == 'true') && (contains(fromJSON('["push-main", "pr", "compute-rc-pr"]'), needs.meta.outputs.run-kind)) }}  # OwlyGlow: Neon infrastructure only
     needs: [ meta, compute-node-image ]
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      packages: write
-      id-token: write
     with:
       image-map: |
         {
@@ -1216,12 +1235,14 @@ jobs:
     secrets: inherit
 
   add-latest-tag-to-neon-test-extensions-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     if: ${{ (vars.NEON_INFRA == 'true') && (needs.meta.outputs.run-kind == 'push-main') }}  # OwlyGlow: Neon infrastructure only
     needs: [ meta, compute-node-image ]
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      packages: write
-      id-token: write
     with:
       image-map: |
         {
@@ -1237,12 +1258,14 @@ jobs:
     secrets: inherit
 
   add-release-tag-to-neon-test-extensions-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     if: ${{ (vars.NEON_INFRA == 'true') && (needs.meta.outputs.run-kind == 'compute-release') }}  # OwlyGlow: Neon infrastructure only
     needs: [ meta ]
     uses: ./.github/workflows/_push-to-container-registry.yml
-    permissions:
-      packages: write
-      id-token: write
     with:
       image-map: |
         {
@@ -1622,6 +1645,11 @@ jobs:
           done
 
   pin-build-tools-image:
+    # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs: [ build-build-tools-image, test-images, build-and-test-locally ]
     # `!failure() && !cancelled()` is required because the job (transitively) depends on jobs that can be skipped
     if: github.ref_name == 'main' && !failure() && !cancelled()
