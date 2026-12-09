@@ -710,12 +710,14 @@ jobs:
           # libraries, the locales of which can cause data incompatibilities.
           # However, new PG versions should be build on newer images,
           # as that reduces the support burden of old and ancient distros.
+          # OwlyGlow: Debian bullseye is EOL (no security updates since Aug 2026),
+          # all Postgres versions are built on bookworm.
           - pg: v14
-            debian: bullseye
+            debian: bookworm
           - pg: v15
-            debian: bullseye
+            debian: bookworm
           - pg: v16
-            debian: bullseye
+            debian: bookworm
           - pg: v17
             debian: bookworm
         arch: [ x64, arm64 ]
@@ -818,11 +820,11 @@ jobs:
         version:
           # see the comment for `compute-node-image-arch` job
           - pg: v14
-            debian: bullseye
+            debian: bookworm
           - pg: v15
-            debian: bullseye
+            debian: bookworm
           - pg: v16
-            debian: bullseye
+            debian: bookworm
           - pg: v17
             debian: bookworm
 
@@ -866,11 +868,11 @@ jobs:
         arch: [ amd64, arm64 ]
         version:
           - pg: v14
-            debian: bullseye
+            debian: bookworm
           - pg: v15
-            debian: bullseye
+            debian: bookworm
           - pg: v16
-            debian: bullseye
+            debian: bookworm
           - pg: v17
             debian: bookworm
     env:
