@@ -163,7 +163,9 @@ runs:
           # -n sets the number of parallel processes that pytest-xdist will run.
           # OwlyGlow: GitHub-hosted runners are much smaller than Neon's
           # self-hosted ones, so scale with the CPU count (max 12).
-          N_WORKERS=$(( $(nproc) * 2 ))
+          # 1.5 workers per CPU: 2 per CPU ran hosted runners (4 CPUs, 16 GB)
+          # out of memory, crashing an xdist worker and the whole session.
+          N_WORKERS=$(( $(nproc) * 3 / 2 ))
           [ "$N_WORKERS" -gt 12 ] && N_WORKERS=12
           EXTRA_PARAMS="-n${N_WORKERS} $EXTRA_PARAMS"
 
