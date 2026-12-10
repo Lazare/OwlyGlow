@@ -454,6 +454,9 @@ def test_tx_abort_with_many_relations(
             ep.safe_psql_many(
                 [
                     "BEGIN",
+                    # No per-statement timeout here: these phases are only bounded by the
+                    # general test timeout (see below), and are slow on small CI runners.
+                    "SET LOCAL statement_timeout = 0",
                     f"""DO $$
                 DECLARE
                     i INT;
@@ -481,6 +484,9 @@ def test_tx_abort_with_many_relations(
             ep.safe_psql_many(
                 [
                     "BEGIN",
+                    # No per-statement timeout here: these phases are only bounded by the
+                    # general test timeout (see below), and are slow on small CI runners.
+                    "SET LOCAL statement_timeout = 0",
                     f"""DO $$
                 DECLARE
                     i INT;
