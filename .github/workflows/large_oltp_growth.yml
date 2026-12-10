@@ -77,6 +77,7 @@ jobs:
             - update_vertices.sql
       max-parallel: 1 # we want to run each growth workload sequentially (for now there is just one)
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write

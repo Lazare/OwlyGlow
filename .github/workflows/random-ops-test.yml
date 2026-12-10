@@ -39,6 +39,7 @@ jobs:
       POSTGRES_DISTRIB_DIR: /tmp/neon/pg_install
     runs-on: ubuntu-24.04
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write
       statuses: write

@@ -28,6 +28,7 @@ permissions:
 jobs:
   run_periodic_proxybench_test:
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write

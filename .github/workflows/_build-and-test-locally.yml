@@ -59,6 +59,7 @@ jobs:
   build-neon:
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       contents: read
@@ -376,6 +377,7 @@ jobs:
     # Don't run regression tests on debug arm64 builds
     if: inputs.build-type != 'debug' || inputs.arch != 'arm64'
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       contents: read

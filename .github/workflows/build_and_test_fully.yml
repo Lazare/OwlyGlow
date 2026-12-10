@@ -73,6 +73,7 @@ jobs:
   build-and-test-locally:
     # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       contents: read
       id-token: write
@@ -99,6 +100,7 @@ jobs:
     needs: [ build-and-test-locally, build-build-tools-image ]
     if: ${{ !cancelled() }}
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write

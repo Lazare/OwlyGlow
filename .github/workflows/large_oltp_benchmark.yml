@@ -48,6 +48,7 @@ jobs:
             test_maintenance: true
       max-parallel: 1 # we want to run each benchmark sequentially to not have noisy neighbors on shared storage (PS, SK)
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write

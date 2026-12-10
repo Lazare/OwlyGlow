@@ -231,6 +231,7 @@ jobs:
   build-and-test-locally:
     # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       contents: read
       id-token: write
@@ -307,6 +308,7 @@ jobs:
     # OwlyGlow: no dependency on `deploy` (Neon infrastructure only)
     needs: [ check-permissions, build-build-tools-image, get-benchmarks-durations ]
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
@@ -383,6 +385,7 @@ jobs:
     needs: [ check-permissions, build-and-test-locally, coverage-report, build-build-tools-image, benchmarks ]
     if: ${{ !cancelled() && contains(fromJSON('["skipped", "success"]'), needs.check-permissions.result) }}
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
@@ -446,6 +449,7 @@ jobs:
     if: ${{ !startsWith(github.ref_name, 'release') }}
     needs: [ check-permissions, build-build-tools-image, build-and-test-locally ]
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
@@ -1378,6 +1382,7 @@ jobs:
     # `!failure() && !cancelled()` is required because the workflow depends on the job that can be skipped: `push-neon-image-prod` and `push-compute-image-prod`
     if: ${{ (vars.NEON_INFRA == 'true') && (contains(fromJSON('["push-main", "storage-release", "proxy-release", "compute-release"]'), needs.meta.outputs.run-kind) && !failure() && !cancelled()) }}  # OwlyGlow: Neon infrastructure only
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write

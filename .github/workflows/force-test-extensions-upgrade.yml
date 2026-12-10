@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write
   contents: read

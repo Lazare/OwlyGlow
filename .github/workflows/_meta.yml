@@ -57,6 +57,7 @@ jobs:
       release-pr-run-id: ${{ steps.release-pr-run-id.outputs.release-pr-run-id }}
       sha: ${{ steps.sha.outputs.sha }}
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       contents: read
     steps:
       # Need `fetch-depth: 0` to count the number of commits in the branch

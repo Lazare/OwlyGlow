@@ -14,6 +14,7 @@ permissions:
 jobs:
   setup-databases:
     permissions:
+      packages: read # OwlyGlow: pull images from ghcr.io/owlyglow
       actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
