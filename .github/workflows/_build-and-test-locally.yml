@@ -75,6 +75,13 @@ jobs:
       BUILD_TYPE: ${{ inputs.build-type }}
       GIT_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
       BUILD_TAG: ${{ inputs.build-tag }}
+      # OwlyGlow: GitHub-hosted runners have ~14 GB of free disk once the
+      # build-tools image is pulled; full debug info (28+ GB for a debug
+      # build) fills it. Keep line tables only (backtraces keep file:line,
+      # coverage still works) and skip incremental compilation artifacts.
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
+      CARGO_INCREMENTAL: 0
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -249,6 +256,11 @@ jobs:
         if: ${{ inputs.sanitizers != 'enabled' }}
         env:
           NEXTEST_RETRIES: 3
+          # OwlyGlow: the 'ci' profile writes a JUnit report, used to annotate failures
+          NEXTEST_PROFILE: ci
+          # OwlyGlow: real S3/Azure tests need Neon's (or your own) storage accounts
+          HAS_REAL_S3: ${{ vars.DEV_AWS_OIDC_ROLE_ARN != '' }}
+          HAS_REAL_AZURE: ${{ secrets.AZURE_STORAGE_ACCOUNT_DEV != '' }}
         run: |
           LD_LIBRARY_PATH=$(pwd)/pg_install/v17/lib
           export LD_LIBRARY_PATH
@@ -269,19 +281,48 @@ jobs:
           cargo nextest run $CARGO_FLAGS $CARGO_PROFILE  -E 'package(pageserver)'
 
           # Run separate tests for real S3
-          export ENABLE_REAL_S3_REMOTE_STORAGE=nonempty
-          export REMOTE_STORAGE_S3_BUCKET=neon-github-ci-tests
-          export REMOTE_STORAGE_S3_REGION=eu-central-1
-          ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_s3)'
+          if [[ "${HAS_REAL_S3}" == "true" ]]; then
+            export ENABLE_REAL_S3_REMOTE_STORAGE=nonempty
+            export REMOTE_STORAGE_S3_BUCKET=neon-github-ci-tests
+            export REMOTE_STORAGE_S3_REGION=eu-central-1
+            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_s3)'
+          else
+            echo "::notice::Skipping real S3 tests (no AWS credentials configured)"
+          fi
 
           # Run separate tests for real Azure Blob Storage
           # XXX: replace region with `eu-central-1`-like region
-          export ENABLE_REAL_AZURE_REMOTE_STORAGE=y
-          export AZURE_STORAGE_ACCOUNT="${{ secrets.AZURE_STORAGE_ACCOUNT_DEV }}"
-          export AZURE_STORAGE_ACCESS_KEY="${{ secrets.AZURE_STORAGE_ACCESS_KEY_DEV }}"
-          export REMOTE_STORAGE_AZURE_CONTAINER="${{ vars.REMOTE_STORAGE_AZURE_CONTAINER }}"
-          export REMOTE_STORAGE_AZURE_REGION="${{ vars.REMOTE_STORAGE_AZURE_REGION }}"
-          ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
+          if [[ "${HAS_REAL_AZURE}" == "true" ]]; then
+            export ENABLE_REAL_AZURE_REMOTE_STORAGE=y
+            export AZURE_STORAGE_ACCOUNT="${{ secrets.AZURE_STORAGE_ACCOUNT_DEV }}"
+            export AZURE_STORAGE_ACCESS_KEY="${{ secrets.AZURE_STORAGE_ACCESS_KEY_DEV }}"
+            export REMOTE_STORAGE_AZURE_CONTAINER="${{ vars.REMOTE_STORAGE_AZURE_CONTAINER }}"
+            export REMOTE_STORAGE_AZURE_REGION="${{ vars.REMOTE_STORAGE_AZURE_REGION }}"
+            ${cov_prefix} cargo nextest run $CARGO_FLAGS $CARGO_PROFILE -E 'package(remote_storage)' -E 'test(test_real_azure)'
+          else
+            echo "::notice::Skipping real Azure Blob Storage tests (no Azure credentials configured)"
+          fi
+
+      # OwlyGlow: job logs are not readable without authentication, so report
+      # the failed Rust tests as annotations (from nextest's JUnit report).
+      - name: Annotate failed rust tests
+        if: ${{ failure() && inputs.sanitizers != 'enabled' }}
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          n = 0
+          for path in glob.glob("target/nextest/ci/junit.xml"):
+              for tc in ET.parse(path).getroot().iter("testcase"):
+                  for tag in ("failure", "error"):
+                      el = tc.find(tag)
+                      if el is not None:
+                          msg = (el.get("message") or (el.text or "")).strip().splitlines()
+                          first = msg[0][:300] if msg else ""
+                          print(f"::error title=rust test failed::{tc.get('classname')} {tc.get('name')}: {first}")
+                          n += 1
+          if n == 0:
+              print("::warning::no failed test found in the nextest JUnit report")
+          PY
 
       - name: Install postgres binaries
         run: |
