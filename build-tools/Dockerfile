@@ -71,7 +71,7 @@ RUN if [ "${DEBIAN_VERSION}" = "bookworm" ]; then \
         cd /tmp/pgcopydb && \
         patch -p1 < /pgcopydbv017.patch && \
         make -s clean && \
-        make -s -j12 install && \
+        { make -s -j"$(nproc)" install || make install; } && \
         libpq_path=$(find /lib /usr/lib -name "libpq.so.5" | head -n 1) && \
         mkdir -p /pgcopydb/lib && \
         cp "$libpq_path" /pgcopydb/lib/; \
