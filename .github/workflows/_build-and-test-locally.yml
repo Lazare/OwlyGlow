@@ -70,7 +70,10 @@ jobs:
       # On 5.10 LTS kernels < 5.10.162 (and generally mainline kernels < 5.12),
       # io_uring will account the memory of the CQ and SQ as locked.
       # More details: https://github.com/neondatabase/neon/issues/6373#issuecomment-1905814391
-      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864
+      # OwlyGlow: seccomp=unconfined because Docker's default seccomp profile
+      # blocks io_uring (used by the pageserver's tokio-epoll-uring engine);
+      # Neon's self-hosted runners did not have this restriction.
+      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864 --security-opt seccomp=unconfined
     env:
       BUILD_TYPE: ${{ inputs.build-type }}
       GIT_VERSION: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -383,7 +386,10 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
       # for changed limits, see comments on `options:` earlier in this file
-      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864
+      # OwlyGlow: seccomp=unconfined because Docker's default seccomp profile
+      # blocks io_uring (used by the pageserver's tokio-epoll-uring engine);
+      # Neon's self-hosted runners did not have this restriction.
+      options: --init --shm-size=512mb --ulimit memlock=67108864:67108864 --security-opt seccomp=unconfined
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(format('{{"include":{0}}}', inputs.test-cfg)) }}

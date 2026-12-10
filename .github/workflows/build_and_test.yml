@@ -1044,13 +1044,29 @@ jobs:
               || needs.meta.outputs.build-tag
             }}
           TEST_VERSION_ONLY: ${{ matrix.pg_version }}
-        run: ./docker-compose/docker_compose_test.sh
+        run: ./docker-compose/docker_compose_test.sh 2>&1 | tee /tmp/compose-test.log
 
       - name: Print logs and clean up docker-compose test
         if: always()
         run: |
-          docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml logs || true
+          docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml logs > /tmp/compose-services.log 2>&1 || true
+          cat /tmp/compose-services.log
           docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml down
+
+      # OwlyGlow: job logs need authentication, annotations do not
+      - name: Annotate docker-compose test failure
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-test.log
+          title: docker-compose test (${{ matrix.arch }}, ${{ matrix.pg_version }})
+      - name: Annotate docker-compose services logs
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-services.log
+          title: docker-compose services (${{ matrix.arch }}, ${{ matrix.pg_version }})
+          lines: 80
 
       - name: Test extension upgrade
         timeout-minutes: 20
@@ -1065,13 +1081,20 @@ jobs:
           TEST_EXTENSIONS_TAG: ${{ needs.meta.outputs.previous-compute-release }}
           NEW_COMPUTE_TAG: ${{ needs.meta.outputs.build-tag }}
           OLD_COMPUTE_TAG: ${{ needs.meta.outputs.previous-compute-release }}
-        run: ./docker-compose/test_extensions_upgrade.sh
+        run: ./docker-compose/test_extensions_upgrade.sh 2>&1 | tee /tmp/compose-upgrade.log
 
       - name: Print logs and clean up
         if: always()
         run: |
           docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml logs || true
           docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml down
+
+      - name: Annotate extension upgrade failure
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-upgrade.log
+          title: extension upgrade test (${{ matrix.arch }}, ${{ matrix.pg_version }})
 
   generate-image-maps:
     needs: [ meta ]
