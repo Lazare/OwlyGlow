@@ -36,13 +36,16 @@ RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries && \
     echo -e "--retry-connrefused\n--connect-timeout 15\n--retry 5\n--max-time 300\n" > /root/.curlrc
 
 COPY build-tools/patches/pgcopydbv017.patch /pgcopydbv017.patch
+# OwlyGlow: PGDG signing key (fingerprint B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8)
+# vendored, downloading it from www.postgresql.org fails on GitHub-hosted runners
+COPY build-tools/keys/postgresql-ACCC4CF8.asc /postgresql-ACCC4CF8.asc
 
 RUN if [ "${DEBIAN_VERSION}" = "bookworm" ]; then \
         set -e && \
         apt-get update && \
         apt-get install -y --no-install-recommends \
         ca-certificates wget gpg && \
-        wget -qO - https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg && \
+        gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg < /postgresql-ACCC4CF8.asc && \
         echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
         apt-get update && \
         apt-get install -y --no-install-recommends \
