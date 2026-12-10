@@ -1,7 +1,9 @@
 services:
   minio:
     restart: always
-    image: quay.io/minio/minio:RELEASE.2022-10-20T00-55-09Z
+    # OwlyGlow: MinIO no longer publishes community images (Docker Hub and
+    # quay.io); pgsty/minio is a maintained community build of MinIO.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     ports:
       - 9000:9000
       - 9001:9001
@@ -11,7 +13,7 @@ services:
     command: server /data --address :9000 --console-address ":9001"
 
   minio_create_buckets:
-    image: minio/mc
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
     environment:
       - MINIO_ROOT_USER=minio
       - MINIO_ROOT_PASSWORD=password
