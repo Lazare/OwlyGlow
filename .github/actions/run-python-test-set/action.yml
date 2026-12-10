@@ -142,6 +142,12 @@ runs:
           echo "::notice::no previous release binaries, mixed-version compatibility tests are skipped"
           unset COMPATIBILITY_POSTGRES_DISTRIB_DIR COMPATIBILITY_NEON_BIN
         fi
+        # OwlyGlow: same for the on-disk compatibility tests, which need a snapshot
+        # produced by test_create_snapshot on a previous successful main build.
+        if [ ! -d "${COMPATIBILITY_SNAPSHOT_DIR}/repo" ]; then
+          echo "::notice::no compatibility snapshot, on-disk compatibility tests are skipped"
+          unset CHECK_ONDISK_DATA_COMPATIBILITY
+        fi
 
         PERF_REPORT_DIR="$(realpath test_runner/perf-report-local)"
         echo "PERF_REPORT_DIR=${PERF_REPORT_DIR}" >> ${GITHUB_ENV}
@@ -262,10 +268,26 @@ runs:
         if not failed:
             print("::warning::no failed test found in the pytest JUnit report")
             raise SystemExit(0)
-        # only 10 errors per step are displayed: summary first, then details
-        print("::error title=python tests failed (" + str(len(failed)) + ")::" + esc("\n".join(f"{t}: {n}" for n, t, _ in failed)))
-        for name, tag, body in failed[:9]:
-            print(f"::error title={esc_prop(tag + ' ' + name)}::" + esc(body[-3000:]))
+        # Annotations are limited (10 errors per step, ~4 KB each): pack one
+        # line per failed test (test name + last error line) into chunks.
+        lines = []
+        for name, tag, body in failed:
+            errs = [l.strip() for l in body.splitlines() if l.lstrip().startswith("E ")]
+            last = (errs[-1] if errs else (body.strip().splitlines() or [""])[-1])[:300]
+            lines.append(f"[{tag}] {name.replace('test_runner.regress.', '')} :: {last}")
+        chunks, cur = [], ""
+        for l in lines:
+            if len(cur) + len(l) + 1 > 3800:
+                chunks.append(cur); cur = ""
+            cur += l + "\n"
+        if cur:
+            chunks.append(cur)
+        n = min(len(chunks), 9)
+        for i, c in enumerate(chunks[:9]):
+            print(f"::error title={esc_prop(f'python tests failed: {len(failed)} ({i + 1}/{n})')}::" + esc(c))
+        # one detailed trace (the first failure)
+        name, tag, body = failed[0]
+        print(f"::error title={esc_prop(tag + ' ' + name)}::" + esc(body[-3500:]))
         PY
 
     - name: Upload performance report
