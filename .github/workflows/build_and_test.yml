@@ -1081,6 +1081,11 @@ jobs:
         run: |
           docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml logs > /tmp/compose-services.log 2>&1 || true
           cat /tmp/compose-services.log
+          # OwlyGlow: per-service logs and container states, for annotations
+          docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml ps -a > /tmp/compose-ps.log 2>&1 || true
+          for svc in pageserver safekeeper1 storage_broker minio minio_create_buckets; do
+            docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml logs --no-color "${svc}" > "/tmp/compose-${svc}.log" 2>&1 || true
+          done
           docker compose --profile test-extensions -f ./docker-compose/docker-compose.yml down
 
       # OwlyGlow: job logs need authentication, annotations do not
@@ -1097,6 +1102,34 @@ jobs:
           path: /tmp/compose-services.log
           title: docker-compose services (${{ matrix.arch }}, ${{ matrix.pg_version }})
           lines: 80
+      - name: Annotate docker-compose container states
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-ps.log
+          title: docker-compose ps (${{ matrix.arch }}, ${{ matrix.pg_version }})
+          lines: 30
+      - name: Annotate pageserver logs
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-pageserver.log
+          title: docker-compose pageserver (${{ matrix.arch }}, ${{ matrix.pg_version }})
+          lines: 50
+      - name: Annotate safekeeper1 logs
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-safekeeper1.log
+          title: docker-compose safekeeper1 (${{ matrix.arch }}, ${{ matrix.pg_version }})
+          lines: 30
+      - name: Annotate minio logs
+        if: failure()
+        uses: ./.github/actions/annotate-log-tail
+        with:
+          path: /tmp/compose-minio_create_buckets.log
+          title: docker-compose minio_create_buckets (${{ matrix.arch }}, ${{ matrix.pg_version }})
+          lines: 20
 
       - name: Test extension upgrade
         timeout-minutes: 20
