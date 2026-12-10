@@ -903,8 +903,16 @@ jobs:
             -target-arch=linux/${{ matrix.arch }}
 
       - name: Pushing vm-compute-node image
+        env:
+          IMAGE: ghcr.io/owlyglow/vm-compute-node-${{ matrix.version.pg }}:${{ needs.meta.outputs.build-tag }}-${{ matrix.arch }}
         run: |
-          docker push ghcr.io/owlyglow/vm-compute-node-${{ matrix.version.pg }}:${{ needs.meta.outputs.build-tag }}-${{ matrix.arch }}
+          # OwlyGlow: retry, concurrent first pushes of a new GHCR package can be refused
+          for i in 1 2 3; do
+            if docker push "${IMAGE}" > /tmp/push.log 2>&1; then exit 0; fi
+            sleep $((i * 20))
+          done
+          echo "::error title=docker push ${IMAGE}::$(tail -n 5 /tmp/push.log | tr '\n' ' ')"
+          exit 1
 
   vm-compute-node-image:
     needs: [ vm-compute-node-image-arch, meta ]
@@ -960,6 +968,8 @@ jobs:
     env:
       # OwlyGlow: images are built and pushed to ghcr.io/owlyglow (docker-compose defaults to Neon's)
       REPOSITORY: ghcr.io/owlyglow
+      # OwlyGlow: classic compose builder, see "Pre-pull images for docker-compose"
+      COMPOSE_BAKE: false
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -1028,6 +1038,18 @@ jobs:
             echo "Pageserver version should have no testing feature enabled"
             exit 1
           fi
+
+      # OwlyGlow: `docker compose build` (through buildx bake) did not use the
+      # GHCR credentials for private base images; pull them with the docker
+      # daemon (which has them) and let compose use the classic builder.
+      - name: Pre-pull images for docker-compose
+        env:
+          TAG: ${{ needs.meta.outputs.build-tag }}
+          PG: ${{ matrix.pg_version }}
+        run: |
+          for img in "neon:${TAG}" "compute-node-${PG}:${TAG}" "neon-test-extensions-${PG}:${TAG}"; do
+            docker pull "${REPOSITORY}/${img}" || echo "::warning::could not pull ${REPOSITORY}/${img}"
+          done
 
       - name: Verify docker-compose example and test extensions
         timeout-minutes: 60

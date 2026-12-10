@@ -135,6 +135,14 @@ runs:
           export REMOTE_ENV=1
         fi
 
+        # OwlyGlow: without binaries of a previous release (no successful main
+        # build yet), leave the compatibility variables unset: the fixtures then
+        # skip the mixed-version tests instead of erroring out on every test.
+        if [ ! -d "${COMPATIBILITY_POSTGRES_DISTRIB_DIR}" ] || [ ! -d "${COMPATIBILITY_NEON_BIN}" ]; then
+          echo "::notice::no previous release binaries, mixed-version compatibility tests are skipped"
+          unset COMPATIBILITY_POSTGRES_DISTRIB_DIR COMPATIBILITY_NEON_BIN
+        fi
+
         PERF_REPORT_DIR="$(realpath test_runner/perf-report-local)"
         echo "PERF_REPORT_DIR=${PERF_REPORT_DIR}" >> ${GITHUB_ENV}
         rm -rf $PERF_REPORT_DIR
