@@ -37,13 +37,14 @@ jobs:
   run_periodic_pagebench_test:
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write
       pull-requests: write
     runs-on: ubuntu-24.04-arm
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

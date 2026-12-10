@@ -19,7 +19,7 @@ on:
         value: ${{ jobs.check-image.outputs.tag }}
       image:
         description: "build-tools image"
-        value: ghcr.io/lazare/build-tools:${{ jobs.check-image.outputs.tag }}
+        value: ghcr.io/owlyglow/build-tools:${{ jobs.check-image.outputs.tag }}
 
 defaults:
   run:
@@ -89,7 +89,7 @@ jobs:
                 contains(fromJSON(steps.set-variables.outputs.archs), 'arm64') &&
                 contains(fromJSON(steps.set-variables.outputs.debians), 'bookworm') }}
         run: |
-          if docker manifest inspect ghcr.io/lazare/build-tools:${IMAGE_TAG}; then
+          if docker manifest inspect ghcr.io/owlyglow/build-tools:${IMAGE_TAG}; then
             found=true
           else
             found=false
@@ -158,7 +158,7 @@ jobs:
           cache-from: type=gha,scope=build-tools-${{ matrix.debian }}-${{ matrix.arch }}
           cache-to: ${{ github.ref_name == 'main' && format('type=gha,scope=build-tools-{0}-{1},mode=max', matrix.debian, matrix.arch) || '' }}
           tags: |
-            ghcr.io/lazare/build-tools:${{ needs.check-image.outputs.tag }}-${{ matrix.debian }}-${{ matrix.arch }}
+            ghcr.io/owlyglow/build-tools:${{ needs.check-image.outputs.tag }}-${{ matrix.debian }}-${{ matrix.arch }}
 
   merge-images:
     needs: [ check-image, build-image ]
@@ -194,14 +194,14 @@ jobs:
           IMAGE_TAG: ${{ needs.check-image.outputs.tag }}
         run: |
           for debian in ${DEBIANS}; do
-            tags=("-t" "ghcr.io/lazare/build-tools:${IMAGE_TAG}-${debian}")
+            tags=("-t" "ghcr.io/owlyglow/build-tools:${IMAGE_TAG}-${debian}")
 
             if [ "${EVERYTHING}" == "true" ] && [ "${debian}" == "${DEFAULT_DEBIAN_VERSION}" ]; then
-              tags+=("-t" "ghcr.io/lazare/build-tools:${IMAGE_TAG}")
+              tags+=("-t" "ghcr.io/owlyglow/build-tools:${IMAGE_TAG}")
             fi
 
             for arch in ${ARCHS}; do
-              tags+=("ghcr.io/lazare/build-tools:${IMAGE_TAG}-${debian}-${arch}")
+              tags+=("ghcr.io/owlyglow/build-tools:${IMAGE_TAG}-${debian}-${arch}")
             done
 
             docker buildx imagetools create "${tags[@]}"

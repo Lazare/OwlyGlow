@@ -28,6 +28,7 @@ defaults:
 permissions:
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write # require for posting a status update
+  actions: read # OwlyGlow: download artifacts (actions/download)
 
 env:
   DEFAULT_PG_VERSION: 17

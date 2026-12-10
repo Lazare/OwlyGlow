@@ -48,6 +48,7 @@ jobs:
             test_maintenance: true
       max-parallel: 1 # we want to run each benchmark sequentially to not have noisy neighbors on shared storage (PS, SK)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -62,7 +63,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

@@ -39,7 +39,7 @@ jobs:
     runs-on: us-east-2
     container:
       # We use the neon-test-extensions image here as it contains the source code for the extensions.
-      image: ghcr.io/lazare/neon-test-extensions-v${{ matrix.pg-version }}:latest
+      image: ghcr.io/owlyglow/neon-test-extensions-v${{ matrix.pg-version }}:latest
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

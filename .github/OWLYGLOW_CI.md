@@ -15,8 +15,8 @@ built-in `GITHUB_TOKEN`.
 | Coverage reports on S3 | `coverage-report` artifact; differential coverage against the `coverage-lcov` artifact of the latest `main` build |
 | Cargo/Postgres caches on Hetzner S3 | `actions/cache` (10 GB per repository) |
 | Docker layer cache on `cache.neon.build` | GitHub Actions cache (`type=gha`) |
-| Images on `ghcr.io/neondatabase`, Docker Hub, ECR, ACR | `ghcr.io/lazare` only; other targets are dropped by `_push-to-container-registry.yml` |
-| `build-tools` image built by Neon | Built by `build-build-tools-image.yml` into `ghcr.io/lazare/build-tools` |
+| Images on `ghcr.io/neondatabase`, Docker Hub, ECR, ACR | `ghcr.io/owlyglow` only; other targets are dropped by `_push-to-container-registry.yml` |
+| `build-tools` image built by Neon | Built by `build-build-tools-image.yml` into `ghcr.io/owlyglow/build-tools` |
 | Real `subzero-core` crate (private Neon repo) | In-tree stub (`libs/proxy/subzero_core`) when `CI_ACCESS_TOKEN` is not set |
 | Previous releases (compatibility / extension upgrade tests) from this repo's releases | Same, falling back to upstream Neon's releases (images pulled from `ghcr.io/neondatabase`) until OwlyGlow has its own |
 

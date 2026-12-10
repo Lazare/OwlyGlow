@@ -7,7 +7,7 @@
 > **OwlyGlow is a community-maintained fork of [Neon](https://github.com/neondatabase/neon).**
 > The upstream Neon project is no longer actively maintained; OwlyGlow keeps the
 > codebase alive with up-to-date PostgreSQL releases and security fixes.
-> The vendored PostgreSQL sources come from [Lazare/postgres](https://github.com/Lazare/postgres),
+> The vendored PostgreSQL sources come from [OwlyGlow/postgres](https://github.com/OwlyGlow/postgres),
 > a fork of the official [postgres/postgres](https://github.com/postgres/postgres)
 > repository that carries the Neon patches.
 >

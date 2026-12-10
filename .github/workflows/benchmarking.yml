@@ -57,7 +57,7 @@ jobs:
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -128,6 +128,7 @@ jobs:
   bench:
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -159,7 +160,7 @@ jobs:
 
     runs-on: ${{ matrix.RUNNER }}
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -256,6 +257,7 @@ jobs:
   cumstats-test:
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -269,7 +271,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -317,6 +319,7 @@ jobs:
   replication-tests:
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -330,7 +333,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -418,6 +421,7 @@ jobs:
   prewarm-test:
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -432,7 +436,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -520,7 +524,7 @@ jobs:
         region_id_default=${{ env.DEFAULT_REGION_ID }}
         runner_default='["self-hosted", "us-east-2", "x64"]'
         runner_azure='["self-hosted", "eastus2", "x64"]'
-        image_default="ghcr.io/lazare/build-tools:pinned-bookworm"
+        image_default="ghcr.io/owlyglow/build-tools:pinned-bookworm"
         matrix='{
           "pg_version" : [
             16
@@ -540,9 +544,9 @@ jobs:
                       { "pg_version": 16, "region_id": "'"$region_id_default"'", "platform": "neonvm-captest-new",            "db_size": "10gb","runner": '"$runner_default"', "image": "'"$image_default"'"                               },
                       { "pg_version": 16, "region_id": "'"$region_id_default"'", "platform": "neonvm-captest-new-many-tables","db_size": "10gb","runner": '"$runner_default"', "image": "'"$image_default"'"                               },
                       { "pg_version": 16, "region_id": "'"$region_id_default"'", "platform": "neonvm-captest-new",            "db_size": "50gb","runner": '"$runner_default"', "image": "'"$image_default"'"                               },
-                      { "pg_version": 16, "region_id": "azure-eastus2",          "platform": "neonvm-azure-captest-freetier", "db_size": "3gb" ,"runner": '"$runner_azure"',   "image": "ghcr.io/lazare/build-tools:pinned-bookworm" },
-                      { "pg_version": 16, "region_id": "azure-eastus2",          "platform": "neonvm-azure-captest-new",      "db_size": "10gb","runner": '"$runner_azure"',   "image": "ghcr.io/lazare/build-tools:pinned-bookworm" },
-                      { "pg_version": 16, "region_id": "azure-eastus2",          "platform": "neonvm-azure-captest-new",      "db_size": "50gb","runner": '"$runner_azure"',   "image": "ghcr.io/lazare/build-tools:pinned-bookworm" },
+                      { "pg_version": 16, "region_id": "azure-eastus2",          "platform": "neonvm-azure-captest-freetier", "db_size": "3gb" ,"runner": '"$runner_azure"',   "image": "ghcr.io/owlyglow/build-tools:pinned-bookworm" },
+                      { "pg_version": 16, "region_id": "azure-eastus2",          "platform": "neonvm-azure-captest-new",      "db_size": "10gb","runner": '"$runner_azure"',   "image": "ghcr.io/owlyglow/build-tools:pinned-bookworm" },
+                      { "pg_version": 16, "region_id": "azure-eastus2",          "platform": "neonvm-azure-captest-new",      "db_size": "50gb","runner": '"$runner_azure"',   "image": "ghcr.io/owlyglow/build-tools:pinned-bookworm" },
                       { "pg_version": 16, "region_id": "'"$region_id_default"'", "platform": "neonvm-captest-sharding-reuse", "db_size": "50gb","runner": '"$runner_default"', "image": "'"$image_default"'"                               },
                       { "pg_version": 17, "region_id": "'"$region_id_default"'", "platform": "neonvm-captest-freetier",       "db_size": "3gb" ,"runner": '"$runner_default"', "image": "'"$image_default"'"                               },
                       { "pg_version": 17, "region_id": "'"$region_id_default"'", "platform": "neonvm-captest-new",            "db_size": "10gb","runner": '"$runner_default"', "image": "'"$image_default"'"                               },
@@ -609,6 +613,7 @@ jobs:
     if: ${{ (vars.NEON_INFRA == 'true') && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}  # OwlyGlow: needs Neon infrastructure (bench)
     needs: [ generate-matrices, prepare_AWS_RDS_databases ]
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -793,6 +798,7 @@ jobs:
   pgbench-pgvector:
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -823,7 +829,7 @@ jobs:
 
     runs-on: ${{ matrix.RUNNER }}
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -933,6 +939,7 @@ jobs:
     # *_CLICKBENCH_10M_CONNSTR: DB with the first 10M rows of ClickBench DB
     if: ${{ (vars.NEON_INFRA == 'true') && (!cancelled() && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null)) }}  # OwlyGlow: needs Neon infrastructure (bench)
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -954,7 +961,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -1067,6 +1074,7 @@ jobs:
     # *_TPCH_S10_CONNSTR: DB generated with scale factor 10 (~10 GB)
     # if: ${{ !cancelled() && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -1086,7 +1094,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -1193,6 +1201,7 @@ jobs:
     if: ${{ vars.NEON_INFRA == 'true' }}  # OwlyGlow: needs Neon infrastructure (bench)
     # if: ${{ !cancelled() && (github.event.inputs.run_only_pgvector_tests == 'false' || github.event.inputs.run_only_pgvector_tests == null) }}
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -1212,7 +1221,7 @@ jobs:
 
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

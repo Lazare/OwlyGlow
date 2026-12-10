@@ -60,6 +60,7 @@ jobs:
             postgres_version: 16
       max-parallel: 1 # we want to run each stripe size sequentially to be able to compare the results
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials
@@ -71,7 +72,7 @@ jobs:
       PGCOPYDB_LIB_PATH: /pgcopydb/lib
     runs-on: [ self-hosted, us-east-2, x64 ]
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

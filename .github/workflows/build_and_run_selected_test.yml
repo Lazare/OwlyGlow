@@ -45,6 +45,7 @@ jobs:
   build-and-test-locally:
     # OwlyGlow: explicit, the repository's default GITHUB_TOKEN is read-only
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: read
       id-token: write
       statuses: write
@@ -57,7 +58,7 @@ jobs:
     uses: ./.github/workflows/_build-and-test-locally.yml
     with:
       arch: ${{ matrix.arch }}
-      build-tools-image: ghcr.io/lazare/build-tools:pinned-bookworm
+      build-tools-image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       build-tag: ${{ needs.meta.outputs.build-tag }}
       build-type: ${{ matrix.build-type }}
       test-cfg: ${{ inputs.pg-versions }}
@@ -70,6 +71,7 @@ jobs:
     needs: [ build-and-test-locally ]
     if: ${{ !cancelled() }}
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write # aws-actions/configure-aws-credentials
       statuses: write
       contents: write
@@ -79,7 +81,7 @@ jobs:
 
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

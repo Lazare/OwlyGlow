@@ -34,16 +34,27 @@ runs:
         PREFIX: ${{ inputs.prefix }}
       run: |
         if [ "${PREFIX}" = "latest" ]; then
-          # curl + jq rather than gh: the build-tools image has no gh CLI
+          # curl + jq rather than gh: the build-tools image has no gh CLI.
+          # Needs `actions: read`; a failure only means "no previous run".
           RUN_ID=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
             "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/build_and_test.yml/runs?branch=main&status=success&per_page=1" \
-            | jq -r '.workflow_runs[0].id // empty')
+            | jq -r '.workflow_runs[0].id // empty') || RUN_ID=""
+          echo "run-id=${RUN_ID}" >> $GITHUB_OUTPUT
+          [ -n "${RUN_ID}" ] || echo "::notice::no successful main run found for ${{ inputs.name }}"
         else
-          RUN_ID=${GITHUB_RUN_ID}
+          echo "current=true" >> $GITHUB_OUTPUT
         fi
-        echo "run-id=${RUN_ID}" >> $GITHUB_OUTPUT
 
-    - name: Download artifact
+    # Current run: no run-id/token, so no `actions: read` permission is needed
+    - name: Download artifact (current run)
+      if: ${{ steps.source.outputs.current == 'true' }}
+      continue-on-error: ${{ inputs.skip-if-does-not-exist == 'true' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: /tmp/downloads
+
+    - name: Download artifact (other run)
       id: download-artifact
       if: ${{ steps.source.outputs.run-id != '' }}
       continue-on-error: ${{ inputs.skip-if-does-not-exist == 'true' }}

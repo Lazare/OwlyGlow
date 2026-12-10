@@ -23,6 +23,7 @@ permissions:
   id-token: write # aws-actions/configure-aws-credentials
   statuses: write
   contents: write
+  actions: read # OwlyGlow: download artifacts (actions/download)
 
 jobs:
   regress:
@@ -38,7 +39,7 @@ jobs:
 
     runs-on: us-east-2
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

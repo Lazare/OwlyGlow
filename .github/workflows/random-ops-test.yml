@@ -39,6 +39,7 @@ jobs:
       POSTGRES_DISTRIB_DIR: /tmp/neon/pg_install
     runs-on: ubuntu-24.04
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       id-token: write
       statuses: write
 
@@ -48,7 +49,7 @@ jobs:
         pg-version: [16, 17]
 
     container:
-      image: ghcr.io/lazare/build-tools:pinned-bookworm
+      image: ghcr.io/owlyglow/build-tools:pinned-bookworm
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

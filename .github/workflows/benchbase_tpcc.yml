@@ -44,6 +44,7 @@ jobs:
             max_cu: 16
       max-parallel: 1 # we want to run each workload size sequentially to avoid noisy neighbors
     permissions:
+      actions: read # OwlyGlow: download artifacts (actions/download)
       contents: write
       statuses: write
       id-token: write # aws-actions/configure-aws-credentials

@@ -219,9 +219,46 @@ runs:
         mkdir -p $TEST_OUTPUT/allure/results
         "${cov_prefix[@]}" ./scripts/pytest \
           --alluredir=$TEST_OUTPUT/allure/results \
+          --junitxml=$TEST_OUTPUT/pytest-junit.xml \
           --tb=short \
           --verbose \
-          -rA $TEST_SELECTION $EXTRA_PARAMS
+          -rA $TEST_SELECTION $EXTRA_PARAMS 2>&1 | tee $TEST_OUTPUT/pytest-output.log
+
+    # OwlyGlow: job logs are not readable without authentication, so report
+    # the failed tests as annotations (from pytest's JUnit report).
+    - name: Annotate failed python tests
+      if: ${{ failure() }}
+      shell: bash -euo pipefail {0}
+      run: |
+        python3 - <<'PY'
+        import os, xml.etree.ElementTree as ET
+        path = "/tmp/test_output/pytest-junit.xml"
+        def esc(s):
+            return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        def esc_prop(s):
+            return esc(s).replace(":", "%3A").replace(",", "%2C")
+        if not os.path.exists(path):
+            print("::warning::no pytest JUnit report found")
+            if os.path.exists("/tmp/test_output/pytest-output.log"):
+                tail = open("/tmp/test_output/pytest-output.log", errors="replace").read()[-4000:]
+                print("::error title=pytest output (tail)::" + esc(tail))
+            raise SystemExit(0)
+        failed = []
+        for tc in ET.parse(path).getroot().iter("testcase"):
+            for tag in ("failure", "error"):
+                el = tc.find(tag)
+                if el is not None:
+                    name = f"{tc.get('classname')}::{tc.get('name')}"
+                    body = (el.text or el.get("message") or "").strip()
+                    failed.append((name, tag, body))
+        if not failed:
+            print("::warning::no failed test found in the pytest JUnit report")
+            raise SystemExit(0)
+        # only 10 errors per step are displayed: summary first, then details
+        print("::error title=python tests failed (" + str(len(failed)) + ")::" + esc("\n".join(f"{t}: {n}" for n, t, _ in failed)))
+        for name, tag, body in failed[:9]:
+            print(f"::error title={esc_prop(tag + ' ' + name)}::" + esc(body[-3000:]))
+        PY
 
     - name: Upload performance report
       # OwlyGlow: needs Neon's perf results database (PERF_TEST_RESULT_CONNSTR)
