@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pg-version: [16, 17]
+        pg-version: [17]  # OwlyGlow: only PG 17 is built
 
     runs-on: ubuntu-24.04
     env:

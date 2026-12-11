@@ -1150,7 +1150,11 @@ jobs:
           TEST_EXTENSIONS_TAG: ${{ needs.meta.outputs.previous-compute-release }}
           NEW_COMPUTE_TAG: ${{ needs.meta.outputs.build-tag }}
           OLD_COMPUTE_TAG: ${{ needs.meta.outputs.previous-compute-release }}
-        run: ./docker-compose/test_extensions_upgrade.sh 2>&1 | tee /tmp/compose-upgrade.log
+          # OwlyGlow: the script defaults to PG 16, which is not built anymore
+          PG_MATRIX_VERSION: ${{ matrix.pg_version }}
+        run: |
+          export PG_VERSION=${PG_MATRIX_VERSION#v}
+          ./docker-compose/test_extensions_upgrade.sh 2>&1 | tee /tmp/compose-upgrade.log
 
       - name: Print logs and clean up
         if: always()
