@@ -340,6 +340,16 @@ jobs:
             build/*/src/test/isolation/pg_isolation_regress \
             | tar  x -C /tmp/neon
 
+      # OwlyGlow: GitHub-hosted runners have ~14 GB free; the debug target/
+      # directory plus the artifact archive no longer fit. Everything needed from
+      # here on is in /tmp/neon and /tmp/coverage.
+      - name: Free disk space before archiving the artifact
+        if: inputs.build-type == 'debug'
+        run: |
+          df -h . /tmp
+          rm -rf target
+          df -h . /tmp
+
       - name: Upload Neon artifact
         uses: ./.github/actions/upload
         with:
