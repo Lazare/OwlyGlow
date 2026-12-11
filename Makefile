@@ -31,9 +31,13 @@ ICU_PREFIX_DIR := /usr/local/icu
 BUILD_TYPE ?= debug
 WITH_SANITIZERS ?= no
 PG_CFLAGS = -fsigned-char
+# OwlyGlow: production images build Postgres without debug info
+# (PG_RELEASE_DEBUG_CFLAGS= PG_RELEASE_DEBUG_OPTS=).
+PG_RELEASE_DEBUG_CFLAGS ?= -g3
+PG_RELEASE_DEBUG_OPTS ?= --enable-debug
 ifeq ($(BUILD_TYPE),release)
-	PG_CONFIGURE_OPTS = --enable-debug --with-openssl
-	PG_CFLAGS += -O2 -g3 $(CFLAGS)
+	PG_CONFIGURE_OPTS = $(PG_RELEASE_DEBUG_OPTS) --with-openssl
+	PG_CFLAGS += -O2 $(PG_RELEASE_DEBUG_CFLAGS) $(CFLAGS)
 	PG_LDFLAGS = $(LDFLAGS)
 	CARGO_PROFILE ?= --profile=release
 	# NEON_CARGO_ARTIFACT_TARGET_DIR is the directory where `cargo build` places
