@@ -292,6 +292,28 @@ runs:
         print(f"::error title={esc_prop(tag + ' ' + name)}::" + esc(body[-3500:]))
         PY
 
+    # OwlyGlow: diagnose crashed xdist workers even when their re-run passed
+    # (crash lines only appear in the job log, which needs authentication).
+    - name: Annotate crashed pytest workers and OOM kills
+      if: ${{ !cancelled() }}
+      shell: bash -uo pipefail {0}
+      run: |
+        log=/tmp/test_output/pytest-output.log
+        if [ -f "$log" ]; then
+          grep -E "crashed while running|node down|maximum crashed workers" "$log" | sort -u | head -20 |
+            while IFS= read -r line; do echo "::warning title=pytest worker crash::${line}"; done
+        fi
+        # cgroup v2 counters of the job container: oom_kill > 0 means the kernel killed a process
+        for f in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.max; do
+          [ -r "$f" ] && echo "::notice title=$(basename "$f")::$(tr '\n' ' ' < "$f")"
+        done
+        if dmesg > /tmp/dmesg.txt 2>/dev/null; then
+          grep -iE "out of memory|killed process|oom-kill|segfault" /tmp/dmesg.txt | tail -10 |
+            while IFS= read -r line; do echo "::warning title=kernel::${line}"; done
+        fi
+        free -m | tr '\n' ' ' | sed 's/^/::notice title=free -m::/'; echo
+        exit 0
+
     - name: Upload performance report
       # OwlyGlow: needs Neon's perf results database (PERF_TEST_RESULT_CONNSTR)
       if: ${{ !cancelled() && inputs.save_perf_report == 'true' && env.PERF_TEST_RESULT_CONNSTR != '' }}
