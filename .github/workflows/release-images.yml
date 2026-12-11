@@ -113,7 +113,7 @@ jobs:
             BUILD_TAG=${{ needs.version.outputs.version }}
             TAG=${{ needs.build-build-tools-image.outputs.image-tag }}-bookworm
             DEBIAN_VERSION=bookworm
-            CARGO_PROFILE=production
+            NEON_RUST_PROFILE=production
             PG_RELEASE_DEBUG_CFLAGS=
             PG_RELEASE_DEBUG_OPTS=
           attests: |
@@ -138,7 +138,7 @@ jobs:
             BUILD_TAG=${{ needs.version.outputs.version }}
             TAG=${{ needs.build-build-tools-image.outputs.image-tag }}-bookworm
             DEBIAN_VERSION=bookworm
-            CARGO_PROFILE=production
+            NEON_RUST_PROFILE=production
             PG_RELEASE_DEBUG_CFLAGS=
             PG_RELEASE_DEBUG_OPTS=
           cache-from: type=gha,scope=neon-production-${{ matrix.arch }}

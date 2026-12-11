@@ -84,7 +84,7 @@ ARG BUILD_TAG
 ARG ADDITIONAL_RUSTFLAGS=""
 ARG IO_ALIGNMENT=512
 # OwlyGlow: `production` (thin LTO, 1 codegen unit, debug info split out) for release images
-ARG CARGO_PROFILE=release
+ARG NEON_RUST_PROFILE=release
 ENV CARGO_FEATURES="default"
 
 # 3. Build cargo dependencies. Note that this step doesn't depend on anything else than
@@ -96,7 +96,7 @@ RUN --mount=type=secret,uid=1000,id=SUBZERO_ACCESS_TOKEN \
         export CARGO_NET_GIT_FETCH_WITH_CLI=true && \
         git config --global url."https://$(cat /run/secrets/SUBZERO_ACCESS_TOKEN)@github.com/neondatabase/subzero".insteadOf "https://github.com/neondatabase/subzero"; \
     fi \
-    && RUSTFLAGS="-Clinker=clang -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,--no-rosegment -Cforce-frame-pointers=yes ${ADDITIONAL_RUSTFLAGS}" cargo chef cook --locked --profile "${CARGO_PROFILE}" --recipe-path recipe.json
+    && RUSTFLAGS="-Clinker=clang -Clink-arg=-fuse-ld=mold -Clink-arg=-Wl,--no-rosegment -Cforce-frame-pointers=yes ${ADDITIONAL_RUSTFLAGS}" cargo chef cook --locked --profile "${NEON_RUST_PROFILE}" --recipe-path recipe.json
 
 # Perform the main build. We reuse the Postgres build artifacts from the intermediate 'pg-build'
 # layer, and the cargo dependencies built in the previous step.
@@ -127,13 +127,13 @@ RUN  --mount=type=secret,uid=1000,id=SUBZERO_ACCESS_TOKEN \
       --bin endpoint_storage \
       --bin neon_local \
       --bin storage_scrubber \
-      --locked --profile "${CARGO_PROFILE}" \
+      --locked --profile "${NEON_RUST_PROFILE}" \
     && mold -run make -j $(nproc) -s neon-pg-ext \
     && mkdir -p /home/nonroot/debug-symbols \
-    && if [ "${CARGO_PROFILE}" = "production" ]; then \
+    && if [ "${NEON_RUST_PROFILE}" = "production" ]; then \
         for bin in pg_sni_router pageserver pagectl safekeeper storage_broker storage_controller \
                    proxy endpoint_storage neon_local storage_scrubber; do \
-            f="target/${CARGO_PROFILE}/${bin}"; \
+            f="target/${NEON_RUST_PROFILE}/${bin}"; \
             objcopy --only-keep-debug --compress-debug-sections=zlib "$f" "/home/nonroot/debug-symbols/${bin}.debug" \
             && objcopy --strip-debug --add-gnu-debuglink="/home/nonroot/debug-symbols/${bin}.debug" "$f"; \
         done; \
@@ -146,7 +146,7 @@ COPY --from=build /home/nonroot/debug-symbols/ /
 
 # Assemble the final image
 FROM $BASE_IMAGE_SHA
-ARG CARGO_PROFILE=release
+ARG NEON_RUST_PROFILE=release
 WORKDIR /data
 
 RUN set -e \
@@ -175,16 +175,16 @@ RUN set -e \
     && useradd -d /data neon \
     && chown -R neon:neon /data
 
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/pg_sni_router       /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/pageserver          /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/pagectl             /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/safekeeper          /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/storage_broker      /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/storage_controller  /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/proxy               /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/endpoint_storage    /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/neon_local          /usr/local/bin
-COPY --from=build --chown=neon:neon /home/nonroot/target/${CARGO_PROFILE}/storage_scrubber    /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/pg_sni_router       /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/pageserver          /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/pagectl             /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/safekeeper          /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/storage_broker      /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/storage_controller  /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/proxy               /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/endpoint_storage    /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/neon_local          /usr/local/bin
+COPY --from=build --chown=neon:neon /home/nonroot/target/${NEON_RUST_PROFILE}/storage_scrubber    /usr/local/bin
 # OwlyGlow: only PG17 is built (v14-v16 only have headers, for postgres_ffi)
 COPY --from=build /home/nonroot/pg_install/v17 /usr/local/v17/
 
