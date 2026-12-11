@@ -1051,6 +1051,12 @@ jobs:
             docker pull "${REPOSITORY}/${img}" || echo "::warning::could not pull ${REPOSITORY}/${img}"
           done
 
+      # OwlyGlow: the pageserver container (user neon, uid 1000) writes into the
+      # bind-mounted ./docker-compose/pageserver_config, which belongs to the
+      # GitHub-hosted runner user (uid 1001).
+      - name: Make the pageserver config directory writable by the containers
+        run: chmod -R a+rwX docker-compose/pageserver_config
+
       - name: Verify docker-compose example and test extensions
         timeout-minutes: 60
         env:

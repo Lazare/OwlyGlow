@@ -80,6 +80,11 @@ jobs:
             docker tag "${PREV_REGISTRY}/${img}" "${REPOSITORY}/${img}"
           done
 
+      # OwlyGlow: the pageserver container (uid 1000) writes into the bind-mounted
+      # pageserver_config directory, owned by the hosted runner user (uid 1001).
+      - name: Make the pageserver config directory writable by the containers
+        run: chmod -R a+rwX docker-compose/pageserver_config
+
       - name: Test extension upgrade
         timeout-minutes: 60
         env:
