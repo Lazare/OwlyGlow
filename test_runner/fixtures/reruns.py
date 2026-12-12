@@ -39,11 +39,11 @@ def pytest_configure(config: Config):
     if not config.getoption("--reruns", default=None):
         return
     try:
-        from xdist.scheduler.loadscope import LoadScopeScheduling
+        from xdist.scheduler.loadscope import LoadScopeScheduling  # type: ignore[import-untyped]
     except ImportError:
         return
 
-    def mark_test_pending(self, item):
+    def mark_test_pending(self: Any, item: str) -> None:
         self.log("crashed test re-queued with its work unit:", item)
 
-    LoadScopeScheduling.mark_test_pending = mark_test_pending  # type: ignore[method-assign]
+    LoadScopeScheduling.mark_test_pending = mark_test_pending
