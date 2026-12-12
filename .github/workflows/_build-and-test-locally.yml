@@ -438,6 +438,8 @@ jobs:
           # OwlyGlow: optional split of the suite across jobs (see test-cfg in build_and_test.yml)
           test_split: ${{ matrix.test_split || '' }}
           report_key_suffix: ${{ matrix.lfc_state }}${{ matrix.test_split && format('-split{0}', matrix.test_split) || '' }}
+          # OwlyGlow: 15 minutes before timeout-minutes, so that reports and diagnostics still run
+          hard_timeout_minutes: ${{ (inputs.build-type == 'release' && inputs.sanitizers != 'enabled') && 165 || 315 }}
           # `--session-timeout` is equal to (timeout-minutes - 10 minutes) * 60 seconds.
           # Attempt to stop tests gracefully to generate test reports
           # until they are forcibly stopped by the stricter `timeout-minutes` limit.
