@@ -435,6 +435,9 @@ jobs:
           pg_version: ${{ matrix.pg_version }}
           sanitizers: ${{ inputs.sanitizers }}
           aws-oidc-role-arn: ${{ vars.DEV_AWS_OIDC_ROLE_ARN }}
+          # OwlyGlow: optional split of the suite across jobs (see test-cfg in build_and_test.yml)
+          test_split: ${{ matrix.test_split || '' }}
+          report_key_suffix: ${{ matrix.lfc_state }}${{ matrix.test_split && format('-split{0}', matrix.test_split) || '' }}
           # `--session-timeout` is equal to (timeout-minutes - 10 minutes) * 60 seconds.
           # Attempt to stop tests gracefully to generate test reports
           # until they are forcibly stopped by the stricter `timeout-minutes` limit.

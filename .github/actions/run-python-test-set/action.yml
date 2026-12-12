@@ -49,6 +49,14 @@ inputs:
     required: false
     default: 'disabled'
     type: string
+  test_split:
+    description: 'OwlyGlow: run one part of the test selection, as "<group>/<splits>" (pytest-split), e.g. "2/3"'
+    required: false
+    default: ''
+  report_key_suffix:
+    description: 'OwlyGlow: distinguishes the uploaded test results of jobs sharing build type, PG version and arch'
+    required: false
+    default: ''
   benchmark_durations:
     description: 'benchmark durations JSON'
     required: false
@@ -188,6 +196,13 @@ runs:
 
         if [ "${RERUN_FAILED}" == "true" ]; then
           EXTRA_PARAMS="--reruns 2 $EXTRA_PARAMS"
+        fi
+
+        # OwlyGlow: split long suites (debug builds) across several hosted runners.
+        # duration_based_chunks keeps contiguous chunks, so ordered test groups stay together.
+        TEST_SPLIT="${{ inputs.test_split }}"
+        if [ -n "${TEST_SPLIT}" ]; then
+          EXTRA_PARAMS="--splits ${TEST_SPLIT#*/} --group ${TEST_SPLIT%/*} --splitting-algorithm duration_based_chunks $EXTRA_PARAMS"
         fi
 
         # We use pytest-split plugin to run benchmarks in parallel on different CI runners
@@ -340,5 +355,5 @@ runs:
       uses: ./.github/actions/allure-report-store
       with:
         report-dir: /tmp/test_output/allure/results
-        unique-key: ${{ inputs.build_type }}-${{ inputs.pg_version }}-${{ runner.arch }}
+        unique-key: ${{ inputs.build_type }}-${{ inputs.pg_version }}-${{ runner.arch }}${{ inputs.report_key_suffix != '' && format('-{0}', inputs.report_key_suffix) || '' }}
         aws-oidc-role-arn: ${{ inputs.aws-oidc-role-arn }}
